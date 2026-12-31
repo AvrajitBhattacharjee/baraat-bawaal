@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Baraat Bawaal</title>
+<meta name="description" content="Varmala pakdo, chappal bacho, mandap pahuncho. A free 3D shaadi race in your browser.">
+<meta name="theme-color" content="#2a0a33">
+<meta property="og:title" content="Baraat Bawaal">
+<meta property="og:description" content="Varmala pakdo, chappal bacho, mandap pahuncho.">
+<meta property="og:image" content="https://baraat-bawaal.pages.dev/share.jpg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body data-screen="load">
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="red" class="veil"></div><div id="smoke" class="veil"></div><div id="trip" class="veil"></div><div id="flash"></div><div id="pops"></div>
+
+<section id="load" class="screen"><p class="logo"><span>Baraat</span><b>Bawaal</b></p><p>Ghodi taiyaar ho rahi hai...</p></section>
+
+<section id="home" class="screen">
+  <div class="home-copy">
+    <h1 class="logo"><span>Baraat</span><b>Bawaal</b></h1>
+    <p class="tag">Varmala pakdo. Chappal se bacho. Mandap pahuncho.</p>
+    <button class="big" data-go="setup">Chalo baraat!</button>
+    <div class="row"><button class="plain" data-go="help">Kaise khelein?</button><button class="plain chai" hidden>Buy me a chai</button></div>
+  </div>
+</section>
+
+<section id="setup" class="screen">
+  <div class="pick">
+    <h2>Kaun ban ke jaoge?</h2>
+    <div id="chars" role="radiogroup" aria-label="Rider"></div>
+  </div>
+  <div class="who"><h3 id="cname"></h3><p id="ctag"></p><p id="cmood"></p><div id="cmemes"><button class="chip all" data-go="cast">Har rider ki alag zubaan</button></div><dl id="stats"></dl></div>
+  <div class="card">
+    <label id="nameRow"><span>Tumhara naam</span><input id="myName" type="text" maxlength="14" placeholder="Chaaho toh likho" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
+    <fieldset><legend>Khel</legend><div id="modes" class="seg"></div></fieldset>
+    <fieldset><legend>Raasta</legend><div id="routes" class="seg"></div></fieldset>
+    <fieldset><legend>Mushkil</legend><div id="levels" class="seg"></div></fieldset>
+    <button id="spicy" role="switch" aria-checked="true"><span><b>Unfiltered 18+</b><small>Gaaliyon ke saath. Band karo toh family mode.</small></span><i></i></button>
+    <p id="modeSub"></p>
+    <button class="big" id="startBtn">Baraat nikaalo!</button>
+    <button class="plain" data-go="home">Wapas</button>
+  </div>
+</section>
+
+<section id="hud" class="screen" aria-live="off">
+  <canvas id="map" aria-label="Map"></canvas><div id="time"></div><div id="fork" hidden></div>
+  <div id="tag" hidden></div>
+  <div id="goal"></div>
+  <div id="money"></div>
+  <div id="slot"><div id="slotPic"></div><span id="slotName"></span></div>
+  <div id="josh"><span>Josh</span><i><b></b></i></div>
+  <div id="speed"><b>0</b> km/h</div>
+  <div id="count"></div>
+  <div id="touch">
+    <div id="stick"><i></i></div>
+    <button id="tBrake" aria-label="Brake">Brake</button><button id="tBoost" aria-label="Boost">Josh</button><button id="tHit" aria-label="Attack">Maaro</button>
+  </div>
+</section>
+<div id="says"><img alt=""><p><b></b><span></span></p></div>
+
+<section id="help" class="screen sheet"><div class="paper">
+  <h2>Kaise khelein</h2>
+  <p>Gaadi khud chalti hai. Tum bas mudo, maaro aur bhaago. Varmala uthao aur baaki sab se pehle mandap pahuncho. Jiske paas maala, uske peeche poora khaandaan.</p>
+  <div id="ask18"><p><b>Commentary kaisi chahiye?</b> Unfiltered mein gaaliyan hain, sirf 18+ ke liye. Earphone laga lo.</p><button class="big" id="go18">Unfiltered 18+</button><button class="big clean" id="goClean">Family mode</button></div>
+  <ul class="keys"><li><kbd>←</kbd><kbd>→</kbd> ya <kbd>A</kbd><kbd>D</kbd> Mudo</li><li><kbd>Space</kbd> Maaro / hathiyaar</li><li><kbd>Shift</kbd> ya <kbd>↑</kbd> Josh (speed)</li><li><kbd>↓</kbd> Brake</li></ul>
+  <p class="touchonly">Phone par: baayein taraf ungli ghuma ke mudo, daayein taraf ke button dabao.</p>
+  <p>Gaadiyon ko paas se cut maaro, Josh bharega.</p>
+  <p>Gaadi apne aap nahi mudti. Mod aaye toh khud mudo, warna footpath se takra ke giroge. Jahan raaste alag hon, wahan board dekho aur khud left ya right mudo. Map mein laal nishaan roadblock hai. Khaali jagah se niklo, ya ramp se upar udo.</p>
+  <ul id="itemList"></ul>
+  <button class="plain" data-go="cast">Kaun kya bolega?</button>
+  <button class="big" id="helpBack">Samajh gaya</button>
+</div></section>
+
+<section id="cast" class="screen sheet"><div class="paper">
+  <h2>Kaun kya bolega?</h2>
+  <p id="teaser"><b>Ye raaz hai!</b> Har rider ke dialogue alag hain. Kaun kab kya bolega, race mein hi pata chalega. Rider badlo, naye raaz kholo.</p>
+  <p>Tumne ab tak <span id="castTotal"></span> dialogue khole.</p>
+  <ul id="castRiders" class="cast"></ul>
+  <h3>Ye log har race mein bolenge</h3>
+  <ul id="castBox" class="cast"></ul>
+  <button class="big" id="castBack">Chalo, raaz kholte hain</button>
+</div></section>
+
+<section id="pause" class="screen sheet"><div class="paper small"><h2>Chai break</h2><button class="big" id="resume">Wapas baraat mein</button><button class="plain" id="quit">Ghar jao</button></div></section>
+
+<section id="end" class="screen sheet"><div class="paper">
+  <p id="endKicker"></p><h2 id="endTitle"></h2><p id="endLine"></p><p id="endSub"></p>
+  <ol id="ranks"></ol><p id="endStats"></p><p id="endHeard"></p>
+  <button class="big" id="again">Phir se baraat!</button>
+  <div class="row"><button class="plain" id="change">Rider badlo</button><button class="plain" id="share">Doston ko bhejo</button><button class="plain chai" hidden>Buy me a chai</button></div>
+</div></section>
+
+<dialog id="chai"><div class="paper small">
+  <h2>Ek chai ho jaye?</h2><p>Game mazedaar laga? UPI se chai pila do.</p>
+  <p id="payTip"></p>
+  <div id="amounts" class="row"></div>
+  <div id="qr"></div>
+</div></dialog>
+
+<nav id="tools"><button id="bMusic" aria-pressed="true">Music</button><button id="bVoice" aria-pressed="true">Awaaz</button><button id="bPause">Ruko</button></nav>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

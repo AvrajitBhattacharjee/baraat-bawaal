@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.wrangler/
+__pycache__/
+
+# private settings
+.env*
+!.env.example
+.dev.vars*
+
+# sound work files: the finished voices are in public/voices
+.voicecache/
+tools/paid-voices/
