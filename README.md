@@ -9,6 +9,18 @@ A free 3D wedding race for the browser, in Hindi. Grab the varmala, dodge the ch
 - A live map, a race timer and a different last line at the end
 - Unfiltered 18+ talk can be switched off before you play (Family mode)
 
+## Screenshots
+
+![Racing through the old city, chasing the varmala](docs/screenshots/race.jpg)
+
+| Pick your way at a road split | Squeeze past a roadblock |
+|---|---|
+| ![Marine Drive splitting three ways, with the choices under the map](docs/screenshots/fork.jpg) | ![A police barricade closing half of the highway](docs/screenshots/roadblock.jpg) |
+
+| The result, with a new line each time | On a phone |
+|---|---|
+| ![The end screen with places and times](docs/screenshots/result.jpg) | <img src="docs/screenshots/phone.jpg" width="240" alt="The game on a phone with touch controls"> |
+
 ## Run it
 
 ```
