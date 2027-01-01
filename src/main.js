@@ -15,6 +15,7 @@ import { Fx } from './fx.js';
 import { Audio, FALLS, TALK } from './audio.js';
 import { buildHost, buildRider, itemMesh, garlandMesh, trafficMesh, shadow, buildBlock, signMat } from './models.js';
 import { Kit, MAT } from './kit.js';
+import { solid } from './look.js';
 
 const $ = (q) => document.querySelector(q), body = document.body;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -28,20 +29,20 @@ const audio = new Audio(); Object.assign(audio.on, store.get('sound', {}));
 
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' });
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.06;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.06; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(66, 1, 0.1, 1200);
 const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 });
 const composer = new EffectComposer(renderer, target), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.5, 1.25);
-composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new OutputPass());
+const look3d = new RenderPass(scene, camera); composer.addPass(look3d); composer.addPass(bloom); composer.addPass(new OutputPass());
 let quality = store.get('quality', touch ? 1 : 2); // 2 = glow, 1 = plain, 0 = low resolution
 function resize() {
   const w = innerWidth, h = innerHeight, r = Math.min(devicePixelRatio, [0.85, 1.5, 1.35][quality]);
-  MAT.glow.color.setScalar(quality > 1 ? 1.9 : 1);
+  MAT.glow.color.setScalar(quality > 1 ? 1.9 : 1); renderer.shadowMap.enabled = quality > 0; world?.finish(renderer, quality); story?.finish(quality);
   renderer.setPixelRatio(r); renderer.setSize(w, h, false); composer.setPixelRatio(r); composer.setSize(w, h); bloom.setSize(w * r * 0.5, h * r * 0.5);
-  camera.aspect = w / h; camera.updateProjectionMatrix(); if (fx) fx.mat.uniforms.h.value = h * r * 0.9;
+  camera.aspect = w / h; camera.updateProjectionMatrix(); if (fx) { fx.mat.uniforms.h.value = h * r * 0.9; if (story?.fx) story.fx.mat.uniforms.h.value = h * r * 0.9; }
 }
 
-let fx, world, track, sim, view, screen = 'load', time = 0, shake = 0, slowmo = 1, countT = -1, endT = 0;
+let story = null, afterRace = null, fx, world, track, sim, view, screen = 'load', time = 0, shake = 0, slowmo = 1, countT = -1, endT = 0;
 const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 66 }, V = new THREE.Vector3(), V2 = new THREE.Vector3();
 const pics = {};
 const CHAR_OF = { DULHA: 'dulha', PHUPHA: 'phupha', DULHAN: 'dulhan', NANI: 'nani', BUNTY: 'bunty', PINKU: 'pinku' };
@@ -70,7 +71,7 @@ function takePictures() {
 class View {
   constructor() {
     this.root = new THREE.Group(); scene.add(this.root);
-    this.riders = sim.riders.map((r) => { const g = buildRider(r.char.id); g.userData.v = { crash: 0, spin: 0, wheel: 0 }; this.root.add(g); return g; });
+    this.riders = sim.riders.map((r) => { const g = solid(buildRider(r.char.id)); g.userData.v = { crash: 0, spin: 0, wheel: 0 }; this.root.add(g); return g; });
     this.traffic = new Map(); this.shots = new Map(); this.puddles = new Map();
     this.mala = garlandMesh(0.95, 1.9); this.root.add(this.mala);
     this.beamMat = new THREE.MeshBasicMaterial({ color: '#ffb300', transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -80,11 +81,11 @@ class View {
     const fix = new Kit(); this.blocks = [];
     for (const o of sim.statics) {
       const th = track.place(V, o.s, o.x, 0, o.way); fix.origin(V.x, V.y, V.z, -th);
-      if (o.type === 'block') { const g = new THREE.Group(), k = new Kit(), t = new Kit(true); buildBlock(k, t, o); g.add(k.mesh(MAT.toon), t.mesh(signMat())); g.position.copy(V); g.rotation.y = -th; this.root.add(g); this.blocks.push([o, g]); continue; }
+      if (o.type === 'block') { const g = new THREE.Group(), k = new Kit(), t = new Kit(true); buildBlock(k, t, o); g.add(k.mesh(MAT.toon), t.mesh(signMat())); g.position.copy(V); g.rotation.y = -th; this.root.add(solid(g)); this.blocks.push([o, g]); continue; }
       if (o.type === 'ramp') { fix.box(2.9, 0.12, 3.4, 0, 0.5, 0, '#ffb300', 0.3); for (let i = 0; i < 3; i++) fix.box(2.9, 0.03, 0.5, 0, 0.27 + i * 0.32, 1.02 - i * 1.02, '#d6006e', 0.3); fix.box(2.7, 0.9, 0.2, 0, 0.45, -1.55, '#8a5a2b'); }
       else { fix.cyl(1.45, 1.45, 0.02, 0, 0.02, 0, '#2a1d30', 0, 0, 0, 9); fix.cyl(1.05, 1.05, 0.02, 0.1, 0.035, 0.1, '#120a18', 0, 0, 0, 8); for (let i = 0; i < 7; i++) fix.ball(0.14, Math.cos(i * 0.9) * 1.45, 0.06, Math.sin(i * 0.9) * 1.4, '#6b6172', 1.2, 0.7, 1); fix.cone(0.2, 0.62, 1.5, 0.3, -1.1, '#ff5a1f'); }
     }
-    const f = fix.mesh(MAT.flat); f.frustumCulled = false; this.root.add(f);
+    const f = fix.mesh(MAT.flat); f.frustumCulled = false; f.receiveShadow = true; this.root.add(f);
     this.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff3df0', transparent: true, toneMapped: false })); this.ring.visible = false; this.root.add(this.ring);
   }
 
@@ -127,7 +128,7 @@ class View {
   update(dt) {
     sim.riders.forEach((r, i) => this.rider(r, this.riders[i], dt));
     const me = sim.player.s;
-    this.sync(this.traffic, sim.traffic, (c) => trafficMesh(c.kind, c.look), (c, m) => {
+    this.sync(this.traffic, sim.traffic, (c) => solid(trafficMesh(c.kind, c.look)), (c, m) => {
       const f = c.flung, th = track.place(m.position, c.s, c.x, f ? Math.max(0, f * 11 - f * f * 9) : 0, c.way), sl = Math.atan(track.at(c.s).slope);
       m.rotation.set(sl * c.dir, -th + (c.dir < 0 ? Math.PI : 0) + (c.kind === 'cow' ? (c.vx > 0 ? -Math.PI / 2 : Math.PI / 2) : 0), 0, 'YXZ');
       if (f) { m.rotation.z = -c.side * f * 5; m.rotation.x = f * 3; } else if (c.kind === 'cow') m.position.y += Math.abs(Math.sin(time * 3 + c.id)) * 0.05;
@@ -160,7 +161,7 @@ function popAt(r, text, color, lift = 2.6, need = FLYING_WORDS) {
 }
 let sayT = 0, fresh = 0; const heard = new Set(store.get('heard', [])); // dialogues this player has unlocked
 audio.onLine = (k, [who, , cap], len) => {
-  if (['a_1', 'a_2', 'a_3', 'a_go'].includes(k)) return;
+  if (['a_1', 'a_2', 'a_3', 'a_go'].includes(k) || !LINES[k] || screen === 'walk' || screen === 'tend') return; // the story has its own talking panel
   if ((screen === 'race' || screen === 'end') && !heard.has(k)) { heard.add(k); fresh++; store.set('heard', [...heard]); }
   const id = CHAR_OF[who], b = $('#says'); b.querySelector('img').src = pics[id || HOST[who][0]];
   b.querySelector('b').textContent = id ? CHARS.find((c) => c.id === id).name : HOST[who][1]; b.querySelector('span').textContent = cap; b.classList.add('on'); sayT = Math.max(1.7, len + 0.4);
@@ -251,6 +252,8 @@ function show(s) {
   if (['home', 'setup'].includes(s)) $('#pops').innerHTML = '';
   if (s === 'cast') drawMemes();
   if (s === 'end') { const o = openLines(); $('#endHeard').textContent = `${fresh ? `${fresh} ${fresh === 1 ? 'naya dialogue khula' : 'naye dialogue khule'}!` : 'Is baar koi naya dialogue nahi khula.'} Ab tak ${o.filter((k) => heard.has(k)).length} / ${o.length}.`; }
+  if (s === 'end') { $('#toStory').hidden = !afterRace; $('#change').hidden = !!afterRace; $('#again').className = afterRace ? 'plain' : 'big'; }
+  if (s === 'tales') $('#tSpicy').setAttribute('aria-checked', audio.on.spicy);
   if (s === 'help') body.dataset.ask = helpFrom === 'start' ? 1 : 0;
   if (s !== 'race' || screen !== 'race') { letGo(); keys.clear(); pressT = -9; pad.boost = pad.brake = false; } // no finger stays stuck after a pause
   if (s !== 'pause' && screen !== 'pause') for (const v of document.querySelectorAll('.veil')) v.getAnimations().forEach((x) => x.id !== 'spin' && !x.animationName && x.cancel());
@@ -258,7 +261,7 @@ function show(s) {
 function load(mode = cfg.mode) {
   const route = ROUTES.find((r) => r.id === cfg.route); view?.dispose();
   const L = mode === 'hold' ? 4600 : route.length, ways = mode === 'hold' ? [] : route.ways;
-  if (!world || world.key !== route.id + L) { world?.dispose(); track = new Track(route, L, ways); world = new World(scene, track, route); world.key = route.id + L; world.cam = camera; }
+  if (!world || world.key !== route.id + L) { world?.dispose(); track = new Track(route, L, ways); world = new World(scene, track, route); world.key = route.id + L; world.cam = camera; world.finish(renderer, quality); }
   sim = new Sim({ route, mode, level: cfg.level, char: cfg.char, seed: Date.now() % 1e9, curveAt: (s) => track.curve(s) });
   if (cfg.name) sim.player.char = { ...sim.player.char, name: cfg.name, short: cfg.name };
   view = new View(); body.dataset.mode = mode; body.dataset.hot = 0;
@@ -293,6 +296,24 @@ function finish(w) {
   $('#endStats').textContent = `${me.kos} ${me.kos === 1 ? 'baraati giraya' : 'baraati giraye'}. Maala ${me.hold.toFixed(0)} second tumhare paas rahi.`;
 }
 
+// ---------- story mode ----------
+/** Opens the story list. Its code and its 3D place are only fetched the first time. */
+async function openTales() {
+  const b = $('#bTale'); audio.start(); if (!store.get('asked18')) setSpicy(false); b.disabled = true; b.textContent = 'Mohalla saj raha hai...';
+  try {
+    if (!story) { const { Story } = await import('./story.js'); story = new Story({ renderer, camera, audio, store, Fx, pics, cfg, quality: () => quality, setScreen: (s) => show(s), race: raceForStory, flash: () => flash(0.6, 400) }); }
+    await story.open(); resize();
+  } catch (e) { console.error(e); story = null; b.textContent = 'Net slow hai, phir dabao'; b.disabled = false; return; }
+  b.disabled = false; b.textContent = 'Shaadi ki Kahani';
+}
+$('#bTale').onclick = () => { audio.start(); audio.fx('go'); openTales(); };
+/** The last story ends in a real race, as the groom. Gives back the place, or 0 when the player walks out. */
+function raceForStory() {
+  const mine = { char: cfg.char, route: cfg.route, mode: cfg.mode }; story.on = false; story.token = null; Object.assign(cfg, { char: 'dulha', route: 'gali', mode: 'race' });
+  return new Promise((res) => { afterRace = (place) => { afterRace = null; clearTimeout(winT); Object.assign(cfg, mine); store.set('cfg', cfg); drawSetup(); endT = 0; slowmo = 1; audio.mode = 'menu'; res(place); }; startRace(); });
+}
+$('#toStory').onclick = () => { audio.fx('go'); afterRace(sim.result.indexOf(sim.player) + 1); };
+
 function choose(k, v) { cfg[k] = v; store.set('cfg', cfg); drawSetup(); if (k !== 'level') park(); }
 // Counted from the real lines, so the numbers are always true. The countdown does not count as a dialogue.
 const openLines = () => Object.keys(LINES).filter((k) => !/^a_(\d|go)$/.test(k) && (audio.on.spicy || !/^[ux]_/.test(k)));
@@ -325,18 +346,18 @@ document.addEventListener('click', (e) => { audio.start(); const g = e.target.cl
 let castFrom = 'setup';
 $('#castBack').onclick = () => { audio.fx('click'); show(castFrom); };
 $('#helpBack').onclick = () => { audio.fx('click'); show(helpFrom); };
-const setSpicy = (on) => { audio.on.spicy = on; $('#spicy').setAttribute('aria-checked', on); store.set('sound', audio.on); paintSigns(on); drawMemes(); if (on && audio.out) audio.preload(); };
+const setSpicy = (on) => { audio.on.spicy = on; for (const q of ['#spicy', '#tSpicy']) $(q).setAttribute('aria-checked', on); store.set('sound', audio.on); paintSigns(on); drawMemes(); if (on && audio.out) audio.preload(); };
 for (const [id, on] of [['#go18', true], ['#goClean', false]]) $(id).onclick = () => { store.set('asked18', 1); setSpicy(on); audio.fx('go'); startRace(); };
 $('#startBtn').onclick = () => { audio.start(); audio.fx('go'); if (!store.get('asked18')) { helpFrom = 'start'; show('help'); } else startRace(); };
 $('#again').onclick = () => { audio.fx('go'); startRace(); }; $('#change').onclick = () => { park(); show('setup'); };
-const pause = () => { if (screen === 'race' && !endT) { show('pause'); audio.hush(); } }, resume = () => { audio.wake(); show('race'); };
-$('#bPause').onclick = pause; $('#resume').onclick = resume; $('#quit').onclick = () => { audio.wake(); park(); show('home'); };
+let pausedIn = 'race'; const pause = () => { if ((screen === 'race' && !endT) || screen === 'walk') { pausedIn = screen; show('pause'); audio.hush(); } }, resume = () => { audio.wake(); show(pausedIn); };
+$('#bPause').onclick = pause; $('#resume').onclick = resume; $('#quit').onclick = () => { audio.wake(); if (pausedIn === 'walk') return story.list(); if (afterRace) return afterRace(0); park(); show('home'); };
 $('#share').onclick = async () => {
   const text = `Maine Baraat Bawaal mein ₹${Math.round(sim.player.score).toLocaleString('en-IN')} shagun kamaya! Tum kitna laoge?`, url = location.origin + location.pathname;
   try { if (navigator.share) await navigator.share({ title: 'Baraat Bawaal', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); $('#share').textContent = 'Link copy ho gaya'; setTimeout(() => { $('#share').textContent = 'Doston ko bhejo'; }, 2000); } } catch { /* closed the share sheet */ }
 };
 for (const [id, k] of [['#bMusic', 'music'], ['#bVoice', 'voice']]) { const b = $(id), draw = () => b.setAttribute('aria-pressed', audio.on[k]); draw(); b.onclick = () => { audio.on[k] = !audio.on[k]; draw(); store.set('sound', audio.on); b.blur(); }; }
-$('#spicy').setAttribute('aria-checked', audio.on.spicy); $('#spicy').onclick = () => { setSpicy(!audio.on.spicy); store.set('asked18', 1); audio.fx('click'); };
+$('#spicy').setAttribute('aria-checked', audio.on.spicy); $('#spicy').onclick = () => { setSpicy(!audio.on.spicy); store.set('asked18', 1); audio.fx('click'); }; $('#tSpicy').onclick = () => { $('#spicy').click(); story?.voices(); };
 
 // ---------- chai money ----------
 /** On a phone, tapping an amount opens the UPI apps at once. On a computer it changes the QR to scan. */
@@ -359,7 +380,7 @@ for (const b of document.querySelectorAll('.chai')) { b.hidden = !CHAI.pay; b.on
 
 // ---------- every popup has a close button in its top right corner ----------
 const closeChai = () => { clearTimeout(payT); $('#chai').close(); };
-const CLOSE = { help: () => show(helpFrom === 'start' ? 'setup' : helpFrom), cast: () => show(castFrom), pause: () => resume(), end: () => { park(); show('home'); }, chai: closeChai };
+const CLOSE = { help: () => show(helpFrom === 'start' ? 'setup' : helpFrom), cast: () => show(castFrom), pause: () => resume(), end: () => { if (afterRace) return $('#toStory').click(); park(); show('home'); }, tales: () => { story?.stop(); park(); show('home'); }, tend: () => story.list(), chai: closeChai };
 for (const id in CLOSE) { const b = document.createElement('button'); b.className = 'x'; b.setAttribute('aria-label', 'Band karo'); b.textContent = '✕'; b.onclick = () => { audio.fx('click'); CLOSE[id](); }; const p = $(`#${id} .paper`), w = document.createElement('div'); w.className = p.classList.contains('small') ? 'pop small' : 'pop'; p.replaceWith(w); w.append(p, b); }
 $('#chai').onclick = (e) => { if (e.target === $('#chai')) closeChai(); };
 
@@ -369,7 +390,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 const keys = new Set(), pad = { steer: 0, hit: false, boost: false, brake: false }; let pressT = -9; // a tap counts for a second, so one made while falling or mid-swing still lands
 const hit = () => { pressT = time + 1; };
 const GAME = ['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'ShiftLeft', 'ShiftRight', 'KeyA', 'KeyD', 'KeyS', 'KeyW'];
-addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') { if (screen === 'race') pause(); else if (CLOSE[screen] && !$('#chai').open) CLOSE[screen](); return; } if (screen !== 'race') return; if (GAME.includes(e.code)) e.preventDefault(); if (e.code === 'Space' && !e.repeat) hit(); keys.add(e.code); });
+addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') { if (screen === 'race' || screen === 'walk') pause(); else if (CLOSE[screen] && !$('#chai').open) CLOSE[screen](); return; } if (screen !== 'race') return; if (GAME.includes(e.code)) e.preventDefault(); if (e.code === 'Space' && !e.repeat) hit(); keys.add(e.code); });
 addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('down'); on(); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { b.classList.remove('down'); off(); }); b.addEventListener('contextmenu', (e) => e.preventDefault()); };
 hold('#tHit', hit, () => {}); hold('#slotPic', hit, () => {}); // the weapon picture is a button too
@@ -449,6 +470,7 @@ function chase(dt) {
   cam.pos.lerp(V, k); cam.look.lerp(V2, k);
   track.place(V, p.s - back, p.x * 0.86, 3.9, p.way); if (cam.pos.distanceTo(V) > 4 && countT < 0) cam.pos.lerp(V, 0.25); // never fall behind at speed
   shake = Math.max(0, shake - dt * 2.6); const j = calm ? 0 : shake * shake * 0.28; camera.position.copy(cam.pos).add(V.set((Math.random() - 0.5) * j, (Math.random() - 0.5) * j, (Math.random() - 0.5) * j)); camera.lookAt(cam.look);
+  cam.roll = (cam.roll || 0) + ((calm || p.state !== 'ride' ? 0 : -p.steer * 0.045 * Math.min(1, p.v / BASE_SPEED)) - (cam.roll || 0)) * (1 - Math.exp(-5 * dt)); camera.rotateZ(cam.roll); // lean into the turn
   const f = (tall ? 72 : 60) + Math.min(1.4, p.v / BASE_SPEED) * 9 + (boost ? 7 : 0); cam.fov += (f - cam.fov) * (1 - Math.exp(-5 * dt)); if (Math.abs(camera.fov - cam.fov) > 0.02) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
 }
 function showroom() {
@@ -463,8 +485,10 @@ function celebrate(dt) {
 let then = performance.now(), slow = 0, frames = 0;
 function tick(now) {
   requestAnimationFrame(tick); let dt = Math.min(0.05, (now - then) / 1000); const real = now - then; then = now; if (screen === 'pause' || screen === 'load') return;
-  if (screen === 'race' && quality > 0 && real < 250) { slow += real > 24 ? 1 : 0; if (++frames === 100) { if (slow > 55) { quality--; store.set('quality', quality); resize(); } slow = frames = 0; } }
-  advance(dt * slowmo); draw();
+  if ((screen === 'race' || screen === 'walk') && quality > 0 && real < 250) { slow += real > 24 ? 1 : 0; if (++frames === 100) { if (slow > 55) { quality--; store.set('quality', quality); resize(); } slow = frames = 0; } }
+  if (import.meta.env.DEV && window.__bb?.hold) return draw(); // held still for a screenshot
+  if (telling()) story.tick(dt); else advance(dt * slowmo);
+  draw();
 }
 function advance(dt) {
   time += dt; if (sayT > 0 && (sayT -= dt / slowmo) <= 0) $('#says').classList.remove('on');
@@ -479,7 +503,9 @@ function advance(dt) {
   view.update(dt); if (screen === 'race' || screen === 'end') chase(dt); else showroom(); if (endT) celebrate(dt / slowmo);
   world.update(time, screen === 'race' || screen === 'end' ? sim.player.s : 20); fx.update(dt);
 }
-function draw() { if (quality > 1) composer.render(); else renderer.render(scene, camera); }
+const telling = () => story?.on && (screen === 'walk' || screen === 'tend' || screen === 'tales');
+function draw() { const s = telling() ? story.scene : scene; if (look3d.scene !== s) { look3d.scene = s; bloom.threshold = s === scene ? 1.25 : 2; } // faces in the sun should not glow
+  if (quality > 1) composer.render(); else renderer.render(s, camera); }
 
 // ---------- begin ----------
 (async () => {
@@ -487,4 +513,4 @@ function draw() { if (quality > 1) composer.render(); else renderer.render(scene
   takePictures(); paintSigns(audio.on.spicy); fx = new Fx(scene); resize(); addEventListener('resize', resize);
   drawSetup(); park(); show('home'); requestAnimationFrame(tick);
 })();
-if (import.meta.env.DEV) window.__bb = { get sim() { return sim; }, cfg, audio, advance, draw, startRace, show: (s) => show(s), park, CHAI, drawChai, payLink, info: () => renderer.info.render, get quality() { return quality; }, set quality(q) { quality = q; resize(); } };
+if (import.meta.env.DEV) window.__bb = { get sim() { return sim; }, get story() { return story; }, openTales, scene, camera, renderer, get world() { return world; }, cfg, audio, advance, draw, startRace, show: (s) => show(s), park, CHAI, drawChai, payLink, info: () => renderer.info.render, get quality() { return quality; }, set quality(q) { quality = q; resize(); } };

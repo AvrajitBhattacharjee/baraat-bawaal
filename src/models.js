@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { Kit, MAT } from './kit.js';
 import { signTexture, signUv, SLOT } from './paint.js';
 
-const SKIN = { a: '#c98757', b: '#a9683f', c: '#dba274' };
+export const SKIN = { a: '#c98757', b: '#a9683f', c: '#dba274' };
 const GOLD = '#ffc42e', INK = '#2a1330', MARI = ['#ff8a00', '#ffb300', '#ff5a1f'];
 const part = (fn, mat = MAT.toon) => { const k = new Kit(); fn(k); return k.mesh(mat); };
 const group = (...c) => { const g = new THREE.Group(); g.add(...c.filter(Boolean)); return g; };
 
-function face(k, y, o = {}) {
+export function face(k, y, o = {}) {
   for (const s of [-1, 1]) {
     k.ball(0.088, s * 0.115, y + 0.05, -0.255, '#fff', 1, 1.15, 0.6);
     k.ball(0.044, s * 0.105, y + 0.045, -0.312, INK, 1, 1.15, 0.6);
@@ -21,7 +21,7 @@ function face(k, y, o = {}) {
   if (o.tache) for (const s of [-1, 1]) { k.limb([0.01 * s, y - 0.095, -0.31], [0.15 * s, y - 0.115, -0.27], 0.045, o.tache, 0.03); k.limb([0.15 * s, y - 0.115, -0.27], [0.215 * s, y - 0.03, -0.235], 0.03, o.tache, 0.012); }
 }
 
-function shades(k, y, frame, glass) {
+export function shades(k, y, frame, glass) {
   for (const s of [-1, 1]) { k.round(0.21, 0.15, 0.06, 0.03, s * 0.12, y + 0.05, -0.31, frame); k.round(0.16, 0.1, 0.07, 0.02, s * 0.12, y + 0.05, -0.316, glass); k.box(0.02, 0.03, 0.3, s * 0.27, y + 0.07, -0.16, frame, 0, s * -0.25); }
   k.box(0.08, 0.03, 0.04, 0, y + 0.08, -0.325, frame);
 }
@@ -43,7 +43,7 @@ export function buildHost(id) {
 }
 
 /** Seated rider. The origin is the seat; the right arm is its own piece so it can swing. */
-function human(id) {
+export function human(id) {
   const H = 1.06;
   const L = {
     dulha: { top: '#fff0cf', leg: '#fff7e6', skin: SKIN.a, shoe: '#c4161c' }, dulhan: { top: '#d4122f', leg: '#d4122f', skin: SKIN.c, shoe: GOLD },
@@ -172,7 +172,7 @@ function wheelchair() {
   return g;
 }
 
-function horse() {
+export function horse() {
   const W = '#fbf6ee', M = '#e8d9c4';
   const body = part((k) => {
     k.ball(0.36, 0, 1.12, 0.1, W, 0.95, 0.95, 2.1, true); k.ball(0.35, 0, 1.12, 0.6, W, 1, 1, 1, true); k.ball(0.33, 0, 1.14, -0.45, W, 1, 1, 1, true);
@@ -240,7 +240,7 @@ export function buildRider(id) {
 }
 
 const shadowGeo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
-const shadowMat = new THREE.MeshBasicMaterial({ color: '#12041c', transparent: true, opacity: 0.42, depthWrite: false });
+const shadowMat = new THREE.MeshBasicMaterial({ color: '#12041c', transparent: true, opacity: 0.26, depthWrite: false });
 export function shadow(w, l) { const s = new THREE.Mesh(shadowGeo, shadowMat); s.scale.set(w * 0.8, 1, l * 0.8); s.position.y = 0.04; s.renderOrder = 1; return s; }
 
 const box4 = (k, r, pts, w = 0.2) => pts.forEach(([x, z]) => { k.cyl(r, r, w, x, r, z, '#1c1822', 0, 0, Math.PI / 2, 12); k.cyl(r * 0.5, r * 0.5, w + 0.02, x, r, z, '#d8d8e4', 0, 0, Math.PI / 2, 10); });

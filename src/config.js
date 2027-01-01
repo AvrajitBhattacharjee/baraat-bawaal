@@ -31,8 +31,8 @@ export const BOX = [
 export const ROUTES = [
   {
     id: 'gali', name: 'CHANDNI GALI', sub: 'Shaam ka bazaar', seed: 11, length: 3000, curve: 1.0, hill: 0.5, traffic: 1.0,
-    sky: ['#23104f', '#a52a7c', '#ff9a56'], fog: '#8c3a6e', near: 70, far: 330,
-    hemi: ['#ffd0e4', '#5b2b57', 1.55], sun: ['#ffc48a', 2.1, [-0.6, 0.75, -0.5]], ground: '#7a4a55', walk: '#b98a7c',
+    sky: ['#26386b', '#94718f', '#ffb27a'], fog: '#b88471', near: 70, far: 360, orb: [-0.6, 0.17, -1], orbC: '#ffc27a', pool: 0.34, soil: '#5f4c3e',
+    hemi: ['#ffe1d2', '#65525a', 2.0], sun: ['#ffbc80', 2.3, [-0.7, 0.7, -0.75]], ground: '#7d6a58', walk: '#a89486',
     left: 'market', right: 'market',
     ways: [
       { side: 1, from: 640, to: 1260, name: 'PATLI GALI', tip: 'Shortcut, par roadblock', pace: 1.09, traffic: 0.45, loot: 0.7, blocks: 3 },
@@ -42,8 +42,8 @@ export const ROUTES = [
   },
   {
     id: 'dhaba', name: 'HIGHWAY DHABA', sub: 'Sarson, trucks aur paratha', seed: 29, length: 3400, curve: 1.0, hill: 1.3, traffic: 1.2,
-    sky: ['#2f6fb5', '#ffc46b', '#ff8a4a'], fog: '#f2a766', near: 90, far: 430,
-    hemi: ['#fff0cf', '#7d6a35', 1.55], sun: ['#ffd89a', 2.2, [0.5, 0.7, -0.6]], ground: '#a9a03c', walk: '#c9a36a',
+    sky: ['#3f7fc2', '#a9c6d8', '#ffd59c'], fog: '#e2c096', near: 90, far: 460, orb: [0.55, 0.26, -1], orbC: '#ffe6b0', pool: 0.1, soil: '#8a6b42',
+    hemi: ['#dfeaf5', '#7d6f4a', 1.6], sun: ['#ffe0ae', 2.5, [0.6, 0.7, -0.75]], ground: '#77803a', walk: '#b39a72',
     left: 'fields', right: 'dhaba',
     ways: [
       { side: -1, from: 700, to: 1380, name: 'KHET KA RAASTA', tip: 'Shortcut, par roadblock', pace: 1.09, traffic: 0.35, loot: 0.7, blocks: 3 },
@@ -53,8 +53,8 @@ export const ROUTES = [
   },
   {
     id: 'marine', name: 'MARINE LAGAN', sub: 'Raat, samundar, sea-link', seed: 47, length: 3200, curve: 1.15, hill: 0.3, traffic: 1.05,
-    sky: ['#040a24', '#123a72', '#2fa6a8'], fog: '#143a63', near: 70, far: 360,
-    hemi: ['#d3e2ff', '#3b4670', 2.1], sun: ['#ffe2c4', 1.7, [0.6, 0.8, 0.3]], ground: '#2a3350', walk: '#8c93a8',
+    sky: ['#02040c', '#07122a', '#16304d'], fog: '#0d1b2b', near: 70, far: 380, orb: [-0.5, 0.34, -1], orbC: '#dfe6f5', pool: 0.66, soil: '#262c38',
+    hemi: ['#a8bfe8', '#2a3147', 1.9], sun: ['#bcd0f7', 1.35, [-0.6, 0.85, -0.6]], ground: '#2c333f', walk: '#7f8794',
     left: 'sea', right: 'city',
     ways: [
       { side: 1, from: 660, to: 1290, name: 'FILM CITY', tip: 'Shortcut, par roadblock', pace: 1.09, traffic: 0.45, loot: 0.7, blocks: 3 },

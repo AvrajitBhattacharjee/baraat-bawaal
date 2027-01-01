@@ -23,6 +23,13 @@ CAST = {
     "PINKU": (M, "+12%", "+38Hz", (1.15, 1.2), None),
     # Two made-up characters: a rally politician and a boastful uncle from abroad. Not copies of any real person's voice.
     "NETA": (M, "-10%", "-16Hz", (0.95, 1.1), "aecho=0.8:0.7:110|230:0.35|0.2,highpass=f=170"),
+    # The people of the story mode.
+    "HALWAI": (M, "+6%", "-10Hz", (0.86, 1.5), "bass=g=3"),
+    "GUPTA": (M, "+8%", "+16Hz", (1.04, 1.5), None),
+    "CURRENT": (M, "+14%", "+30Hz", (1.1, 1.6), None),
+    "PANDIT": (M, "-6%", "-4Hz", (0.93, 0.9), "aecho=0.8:0.6:60:0.2"),
+    "BUA": (F, "+6%", "-12Hz", (0.95, 1.6), None),
+    "SIMMI": (F, "+14%", "+22Hz", (1.06, 1.4), None),
     "NRI": ("en-IN-PrabhatNeural", "+4%", "-8Hz", None, None),
 }
 
@@ -62,7 +69,7 @@ async def one(sem, key, who, text):
     raw.unlink(missing_ok=True); wav.unlink(missing_ok=True)
 
 async def main():
-    lines = json.loads((ROOT / "src" / "lines.json").read_text(encoding="utf8"))
+    lines = {k: v for f in ("lines.json", "story-lines.json") for k, v in json.loads((ROOT / "src" / f).read_text(encoding="utf8")).items()}
     want = sys.argv[1:] or [k for k in lines if lines[k][1] and not (OUT / f"{k}.mp3").exists()]
     sem = asyncio.Semaphore(6)
     res = await asyncio.gather(*(one(sem, k, lines[k][0], lines[k][1]) for k in want), return_exceptions=True)

@@ -41,7 +41,7 @@ export const FALLS = ['a_crash1', 'a_crash2', 'a_crash3', 'n_crash', 'm_khatam',
 export class Audio {
   constructor(ctx) {
     this.ctx = ctx || null; this.mode = 'menu'; this.on = { music: true, sfx: true, voice: true, spicy: true };
-    this.buf = new Map(); this.voiceQ = null; this.voiceEnd = 0; this.lastSaid = {}; this.onLine = () => {};
+    this.buf = new Map(); this.voiceQ = null; this.voiceEnd = 0; this.lastSaid = {}; this.onLine = () => {}; this.book = {}; // book: the lines of the story mode, once it is open
   }
   start() {
     if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -174,7 +174,7 @@ export class Audio {
       const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.voice); s.start(); this.cur = s;
       const g = this.music.gain; g.cancelScheduledValues(t); g.setTargetAtTime(/^n_song|^s_|^x_(maut|padhai|shakal|zindagi)|^a_sher/.test(k) ? 0.04 : 0.17, t, 0.05); g.setTargetAtTime(0.42, t + len, 0.25);
     }
-    this.onLine(k, LINES[k], len); return true;
+    this.onLine(k, LINES[k] || this.book[k], len); return true;
   }
   /** Commentary for a moment. Prefers lines not heard lately; `not` is the rider who must not comment on their own fall. */
   talk(kind, rank = 1, not = '') {

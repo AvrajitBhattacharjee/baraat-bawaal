@@ -22,6 +22,7 @@
     <h1 class="logo"><span>Baraat</span><b>Bawaal</b></h1>
     <p class="tag">Varmala pakdo. Chappal se bacho. Mandap pahuncho.</p>
     <button class="big" data-go="setup">Chalo baraat!</button>
+    <button class="big tale" id="bTale">Shaadi ki Kahani</button>
     <div class="row"><button class="plain" data-go="help">Kaise khelein?</button><button class="plain chai" hidden>Buy me a chai</button></div>
   </div>
 </section>
@@ -58,6 +59,27 @@
     <button id="tBrake" aria-label="Brake">Brake</button><button id="tBoost" aria-label="Boost">Josh</button><button id="tHit" aria-label="Attack">Maaro</button>
   </div>
 </section>
+<section id="walk" class="screen">
+  <div id="wGoal" hidden><b></b><span></span></div>
+  <div id="wLeft"><canvas id="wMap" width="264" height="264" aria-label="Map"></canvas><div id="wStat"><div id="wMoney"></div><div id="wIz"><span>Izzat</span><i><b></b></i></div></div></div>
+  <div id="wMeter" hidden><span></span><i><b></b></i></div>
+  <div id="wBook" hidden></div><div id="wToast" aria-live="polite"></div><div id="wTitle"></div><div id="wGame" hidden></div>
+  <div id="wStick"><i></i></div>
+  <button id="wTalk" hidden><kbd>E</kbd><span></span></button>
+  <div id="wPanel" hidden><img alt=""><div><b></b><p></p><div id="wOpts"></div></div></div>
+</section>
+<section id="tales" class="screen sheet"><div class="paper">
+  <h2>Shaadi ki Kahani</h2><p>Manager bhaag gaya. Ab shaadi tumhare bharose hai. Ghoomo, baat karo, aur izzat bachao.</p><p id="tStat"></p>
+  <ol id="tList"></ol>
+  <button id="tSpicy" class="switch" role="switch" aria-checked="false"><span><b>Unfiltered 18+</b><small>Kuch dialogue mein gaaliyan. Band hai toh family mode.</small></span><i></i></button>
+  <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> chalo <kbd>Shift</kbd> daudo <kbd>E</kbd> baat karo, mouse drag karke ghoomo</p>
+  <p class="touchonly">Baayein taraf ungli se chalo, zor se khiskao toh daudoge. Daayein taraf ungli se camera ghumao.</p>
+  <div class="row"><button class="plain" id="tRoam">Bas mohalla ghoomna hai</button><button class="plain" id="tFresh" hidden>Nayi shaadi shuru karo</button></div>
+</div></section>
+<section id="tend" class="screen sheet"><div class="paper small">
+  <p id="tKicker"></p><h2 id="tTitle"></h2><p id="tLine"></p><p id="tSub"></p><div class="izz"><span>Izzat</span><i><b id="tIz"></b></i></div><p id="tMoney"></p>
+  <button class="big" id="tNext"></button>
+</div></section>
 <div id="says"><img alt=""><p><b></b><span></span></p></div>
 
 <section id="help" class="screen sheet"><div class="paper">
@@ -88,6 +110,7 @@
 <section id="end" class="screen sheet"><div class="paper">
   <p id="endKicker"></p><h2 id="endTitle"></h2><p id="endLine"></p><p id="endSub"></p>
   <ol id="ranks"></ol><p id="endStats"></p><p id="endHeard"></p>
+  <button class="big" id="toStory" hidden>Kahani ka anjaam dekho</button>
   <button class="big" id="again">Phir se baraat!</button>
   <div class="row"><button class="plain" id="change">Rider badlo</button><button class="plain" id="share">Doston ko bhejo</button><button class="plain chai" hidden>Buy me a chai</button></div>
 </div></section>
